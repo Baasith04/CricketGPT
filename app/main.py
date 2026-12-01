@@ -12,7 +12,12 @@ Key concepts:
 - Database health checks verify live connectivity without exposing credentials.
 """
 
+from dotenv import load_dotenv
+load_dotenv()
+
+import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, status
@@ -21,11 +26,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
+from app.api.routes.github import router as github_router
 from app.api.routes.leaderboards import router as leaderboard_router
 from app.api.routes.matches import router as matches_router
 from app.api.routes.players import router as players_router
 from app.api.routes.rag import router as rag_router
 from app.api.routes.teams import router as teams_router
+
+logger = logging.getLogger(__name__)
 
 from app.database.connection import (
     DatabaseConfigurationError,
@@ -97,17 +105,33 @@ def build_cors_config(raw_origins: Optional[str] = None) -> Dict[str, Any]:
     }
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan context manager for startup validation and shutdown cleanup."""
+    if os.getenv("GITHUB_TOKEN_ENCRYPTION_KEY") or os.getenv("ENCRYPTION_SECRET_KEY"):
+        try:
+            from app.core.crypto import probe_encryption_key
+            probe_encryption_key()
+            logger.info("Cryptographic envelope encryption verified at startup.")
+        except Exception as exc:
+            logger.error("Cryptographic startup probe failed: %s", exc)
+            raise
+    yield
+
+
 def create_app() -> FastAPI:
     """Create and configure the CricketGPT FastAPI application."""
     application = FastAPI(
         title="CricketGPT",
         description="AI-powered IPL cricket statistics and question-answering assistant.",
         version="0.1.0",
+        lifespan=lifespan,
     )
     cors_cfg = build_cors_config()
     application.add_middleware(CORSMiddleware, **cors_cfg)
     application.include_router(chat_router)
     application.include_router(conversations_router)
+    application.include_router(github_router)
     application.include_router(leaderboard_router)
     application.include_router(matches_router)
     application.include_router(players_router)

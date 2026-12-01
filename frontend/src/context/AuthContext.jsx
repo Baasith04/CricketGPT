@@ -62,6 +62,19 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  // GitHub login
+  const signInWithGitHub = async () => {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "github",
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+
+    if (error) throw error;
+    return data;
+  };
+
   // Logout
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -88,6 +101,7 @@ export function AuthProvider({ children }) {
     signUp,
     signIn,
     signInWithGoogle,
+    signInWithGitHub,
     signOut,
     resetPassword,
   };

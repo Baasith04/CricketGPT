@@ -277,3 +277,64 @@ export async function sendChatMessage(
 
   return data; // { question, answer }
 }
+
+/**
+ * getGitHubConnectionStatus — GET /api/integrations/github/status
+ * Retrieves connected GitHub account info (never contains credentials or tokens).
+ */
+export async function getGitHubConnectionStatus() {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${BASE_URL}/api/integrations/github/status`, {
+    method: "GET",
+    headers,
+  });
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(
+        "GitHub integration service endpoint was not found (HTTP 404). Please ensure the backend server is running on http://localhost:8000."
+      );
+    }
+    const errBody = await tryParseJson(response);
+    throw new Error(errBody?.detail || "Failed to fetch GitHub connection status.");
+  }
+  return await response.json();
+}
+
+/**
+ * getGitHubAuthorizeUrl — GET /api/integrations/github/authorize
+ * Initiates GitHub OAuth and returns authorization URL with one-time state.
+ */
+export async function getGitHubAuthorizeUrl() {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${BASE_URL}/api/integrations/github/authorize`, {
+    method: "GET",
+    headers,
+  });
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(
+        "GitHub authorize endpoint was not found (HTTP 404). Please ensure the backend server is running on http://localhost:8000."
+      );
+    }
+    const errBody = await tryParseJson(response);
+    throw new Error(errBody?.detail || "Failed to initiate GitHub connection.");
+  }
+  return await response.json();
+}
+
+/**
+ * disconnectGitHub — POST /api/integrations/github/disconnect
+ * Revokes remote access and permanently deletes stored credentials locally.
+ */
+export async function disconnectGitHub() {
+  const headers = await getAuthHeaders();
+  const response = await fetch(`${BASE_URL}/api/integrations/github/disconnect`, {
+    method: "POST",
+    headers,
+  });
+  if (!response.ok) {
+    const errBody = await tryParseJson(response);
+    throw new Error(errBody?.detail || "Failed to disconnect GitHub account.");
+  }
+  return await response.json();
+}

@@ -144,8 +144,13 @@ def test_spoofed_forwarded_for_cannot_bypass_chat_rate_limit(mock_route, client:
     assert r3.status_code == 429
 
 
+@patch("app.api.routes.chat.create_conversation", return_value={"id": "00000000-0000-0000-0000-000000000001"})
+@patch("app.api.routes.chat.add_message")
+@patch("app.api.routes.chat._try_langchain", return_value=None)
 @patch("app.api.routes.chat.route_question", return_value="Mocked answer")
-def test_chat_endpoint_rate_limited_returns_429(mock_route, client: TestClient, monkeypatch):
+def test_chat_endpoint_rate_limited_returns_429(
+    mock_route, mock_lc, mock_add_msg, mock_create_conv, client: TestClient, monkeypatch
+):
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
     monkeypatch.setenv("RATE_LIMIT_STORAGE_URI", "memory://")
     monkeypatch.setenv("RATE_LIMIT_CHAT", "2/minute")
@@ -233,8 +238,13 @@ def test_rag_ingest_503_does_not_leak_upstream_secret(mock_ingest, client: TestC
 
 
 @patch.object(RedisFixedWindowBackend, "increment", side_effect=ConnectionError("Redis offline"))
+@patch("app.api.routes.chat.create_conversation", return_value={"id": "00000000-0000-0000-0000-000000000002"})
+@patch("app.api.routes.chat.add_message")
+@patch("app.api.routes.chat._try_langchain", return_value=None)
 @patch("app.api.routes.chat.route_question", return_value="Fallback OK")
-def test_redis_rate_limit_failure_falls_back_to_sqlite(mock_route, mock_redis, client: TestClient, monkeypatch, tmp_path: Path):
+def test_redis_rate_limit_failure_falls_back_to_sqlite(
+    mock_route, mock_lc, mock_add_msg, mock_create_conv, mock_redis, client: TestClient, monkeypatch, tmp_path: Path
+):
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
     monkeypatch.setenv("RATE_LIMIT_STORAGE_URI", "redis://localhost:6379/0")
     monkeypatch.setenv("RATE_LIMIT_CHAT", "5/minute")

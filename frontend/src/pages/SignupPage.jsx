@@ -10,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/auth/AuthLayout";
 import FormInput from "../components/auth/FormInput";
 import GoogleButton from "../components/auth/GoogleButton";
+import GitHubButton from "../components/auth/GitHubButton";
 import AlertBanner from "../components/auth/AlertBanner";
 
 function validateEmail(email) {
@@ -32,7 +33,7 @@ function getPasswordStrength(pw) {
 
 export default function SignupPage() {
   const navigate = useNavigate();
-  const { signUp, signInWithGoogle } = useAuth();
+  const { signUp, signInWithGoogle, signInWithGitHub } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,6 +41,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [emailSent, setEmailSent] = useState(false);
@@ -100,6 +102,17 @@ export default function SignupPage() {
     }
   }, [signInWithGoogle]);
 
+  const handleGitHub = useCallback(async () => {
+    setError("");
+    setGithubLoading(true);
+    try {
+      await signInWithGitHub();
+    } catch (err) {
+      setError(mapAuthError(err));
+      setGithubLoading(false);
+    }
+  }, [signInWithGitHub]);
+
   /* ── Email confirmation success state ── */
   if (emailSent) {
     return (
@@ -127,7 +140,7 @@ export default function SignupPage() {
     );
   }
 
-  const busy = loading || googleLoading;
+  const busy = loading || googleLoading || githubLoading;
 
   return (
     <AuthLayout>
@@ -228,7 +241,10 @@ export default function SignupPage() {
         <span className="flex-1 h-px bg-white/15" />
       </div>
 
-      <GoogleButton onClick={handleGoogle} loading={googleLoading} disabled={busy} />
+      <div className="flex flex-col gap-3">
+        <GoogleButton onClick={handleGoogle} loading={googleLoading} disabled={busy} />
+        <GitHubButton onClick={handleGitHub} loading={githubLoading} disabled={busy} />
+      </div>
 
       <p className="text-center text-blue-100/55 text-sm mt-7">
         Already have an account?{" "}
