@@ -10,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/auth/AuthLayout";
 import FormInput from "../components/auth/FormInput";
 import GoogleButton from "../components/auth/GoogleButton";
+import GitHubButton from "../components/auth/GitHubButton";
 import AlertBanner from "../components/auth/AlertBanner";
 
 function validateEmail(email) {
@@ -18,12 +19,13 @@ function validateEmail(email) {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { signIn, signInWithGoogle } = useAuth();
+  const { signIn, signInWithGoogle, signInWithGitHub } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [githubLoading, setGithubLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
 
@@ -68,7 +70,19 @@ export default function LoginPage() {
     }
   }, [signInWithGoogle]);
 
-  const busy = loading || googleLoading;
+  const handleGitHub = useCallback(async () => {
+    setError("");
+    setGithubLoading(true);
+    try {
+      await signInWithGitHub();
+      // Supabase redirects the browser; no manual navigate needed.
+    } catch (err) {
+      setError(mapAuthError(err));
+      setGithubLoading(false);
+    }
+  }, [signInWithGitHub]);
+
+  const busy = loading || googleLoading || githubLoading;
 
   return (
     <AuthLayout>
@@ -137,7 +151,10 @@ export default function LoginPage() {
         <span className="flex-1 h-px bg-white/15" />
       </div>
 
-      <GoogleButton onClick={handleGoogle} loading={googleLoading} disabled={busy} />
+      <div className="flex flex-col gap-3">
+        <GoogleButton onClick={handleGoogle} loading={googleLoading} disabled={busy} />
+        <GitHubButton onClick={handleGitHub} loading={githubLoading} disabled={busy} />
+      </div>
 
       <p className="text-center text-blue-100/55 text-sm mt-7">
         Don&apos;t have an account?{" "}

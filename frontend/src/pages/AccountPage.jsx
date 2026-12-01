@@ -17,6 +17,7 @@ import { useProfile } from "../hooks/useProfile";
 import AccountLayout from "../components/account/AccountLayout";
 import SettingsCard from "../components/account/SettingsCard";
 import AvatarUpload from "../components/account/AvatarUpload";
+import ConnectedAppsSection from "../components/account/ConnectedAppsSection";
 import FormInput from "../components/auth/FormInput";
 import AlertBanner from "../components/auth/AlertBanner";
 
@@ -488,6 +489,8 @@ export default function AccountPage() {
         profile={profile}
         profileLoading={profileLoading}
       />
+
+      <ConnectedAppsSection />
 
       <ProfileDetailsSection
         profile={profile}

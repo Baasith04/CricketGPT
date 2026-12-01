@@ -47,7 +47,7 @@ class LangChainConfig:
     def from_env(cls) -> "LangChainConfig":
         return cls(
             enabled=_bool_env("LANGCHAIN_ENABLED", False),
-            max_tool_iterations=_int_env("LANGCHAIN_MAX_TOOL_ITERATIONS", 5),
+            max_tool_iterations=_int_env("LANGCHAIN_MAX_TOOL_ITERATIONS", 8),
             max_retries=_int_env("LANGCHAIN_MAX_RETRIES", 2),
             retry_min_seconds=_float_env("LANGCHAIN_RETRY_MIN_SECONDS", 1.0),
             retry_max_seconds=_float_env("LANGCHAIN_RETRY_MAX_SECONDS", 8.0),

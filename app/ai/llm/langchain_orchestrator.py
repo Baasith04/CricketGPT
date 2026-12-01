@@ -100,6 +100,14 @@ def _extract_retry_after(exc: Exception) -> Optional[float]:
                     return float(hdr)
                 except (ValueError, TypeError):
                     pass
+    # Parse "try again in Xs" from error message (common in Groq rate limits)
+    import re
+    m = re.search(r"try again in ([0-9]+(?:\.[0-9]+)?)s", str(exc).lower())
+    if m:
+        try:
+            return float(m.group(1)) + 1.5
+        except (ValueError, TypeError):
+            pass
     return None
 
 
@@ -202,7 +210,9 @@ def _invoke_with_retry_response(
                 raise
 
             attempt += 1
-            if attempt > max_retries:
+            is_rate_limit = "ratelimit" in type(exc).__name__.lower() or "429" in str(exc)
+            effective_max_retries = max_retries + 2 if is_rate_limit else max_retries
+            if attempt > effective_max_retries:
                 break
 
             wait = min(max_wait, min_wait * (2 ** (attempt - 1)))
@@ -211,7 +221,7 @@ def _invoke_with_retry_response(
 
             retry_after = _extract_retry_after(exc)
             if retry_after is not None and retry_after > 0:
-                sleep_time = min(max_wait, max(sleep_time, retry_after))
+                sleep_time = max(sleep_time, min(retry_after, 35.0))
 
             logger.warning(
                 "LangChain: provider=%s attempt %d failed (%s). Retrying in %.1fs.",
